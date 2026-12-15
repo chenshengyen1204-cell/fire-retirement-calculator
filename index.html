@@ -1,0 +1,659 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FIRE 財務自由與退休金動態試算系統</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+  <style>
+    :root {
+      --bg: #f4f7fb;
+      --card: #ffffff;
+      --text: #1e293b;
+      --muted: #64748b;
+      --border: #e2e8f0;
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+      --success-bg: #ecfdf5;
+      --success-text: #065f46;
+      --warn-bg: #fffbeb;
+      --warn-text: #92400e;
+      --orange-bg: #fff7ed;
+      --orange-text: #9a3412;
+      --danger-bg: #fef2f2;
+      --danger-text: #991b1b;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Microsoft JhengHei", "PingFang TC", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+    }
+
+    .container {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 24px 16px 48px;
+    }
+
+    header {
+      text-align: center;
+      margin-bottom: 24px;
+    }
+
+    header h1 {
+      margin: 0 0 8px;
+      font-size: 1.85rem;
+      color: #0f172a;
+    }
+
+    header p {
+      margin: 0;
+      color: var(--muted);
+      font-size: 0.95rem;
+    }
+
+    .presets {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 10px;
+      margin-bottom: 24px;
+    }
+
+    .preset-btn {
+      background: var(--card);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 8px 16px;
+      border-radius: 999px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .preset-btn:hover {
+      border-color: var(--primary);
+      color: var(--primary);
+      background: #eff6ff;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: 360px 1fr;
+      gap: 20px;
+      align-items: start;
+    }
+
+    @media (max-width: 920px) {
+      .grid { grid-template-columns: 1fr; }
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 20px;
+      box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04);
+    }
+
+    .card h2 {
+      margin: 0 0 16px;
+      font-size: 1.1rem;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 8px;
+    }
+
+    .form-group {
+      margin-bottom: 14px;
+    }
+
+    .form-group label {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.88rem;
+      font-weight: 600;
+      margin-bottom: 6px;
+      color: #334155;
+    }
+
+    .form-group label span.val {
+      color: var(--primary);
+      font-weight: 700;
+    }
+
+    input[type="number"] {
+      width: 100%;
+      padding: 9px 12px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 0.95rem;
+      color: var(--text);
+      outline: none;
+    }
+
+    input[type="number"]:focus {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--primary);
+      cursor: pointer;
+    }
+
+    .radio-group {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-top: 6px;
+    }
+
+    .radio-option {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.9rem;
+      cursor: pointer;
+    }
+
+    .primary-btn {
+      width: 100%;
+      margin-top: 8px;
+      padding: 11px;
+      background: var(--primary);
+      color: #fff;
+      border: none;
+      border-radius: 10px;
+      font-size: 1rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background 0.15s ease;
+    }
+
+    .primary-btn:hover { background: var(--primary-hover); }
+
+    .error-box {
+      display: none;
+      background: var(--danger-bg);
+      color: var(--danger-text);
+      border: 1px solid #fecaca;
+      border-radius: 10px;
+      padding: 14px 16px;
+      margin-bottom: 16px;
+      font-weight: 600;
+    }
+
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    @media (max-width: 560px) {
+      .kpi-grid { grid-template-columns: 1fr; }
+    }
+
+    .kpi-card {
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px;
+    }
+
+    .kpi-card.highlight {
+      background: #eff6ff;
+      border-color: #bfdbfe;
+    }
+
+    .kpi-label {
+      font-size: 0.82rem;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+
+    .kpi-value {
+      font-size: 1.35rem;
+      font-weight: 800;
+      color: #0f172a;
+    }
+
+    .kpi-sub {
+      font-size: 0.8rem;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    .status-banner {
+      border-radius: 10px;
+      padding: 12px 16px;
+      font-size: 0.92rem;
+      margin-bottom: 16px;
+      border: 1px solid transparent;
+    }
+
+    .status-green { background: var(--success-bg); color: var(--success-text); border-color: #a7f3d0; }
+    .status-yellow { background: var(--warn-bg); color: var(--warn-text); border-color: #fde68a; }
+    .status-orange { background: var(--orange-bg); color: var(--orange-text); border-color: #fed7aa; }
+    .status-red { background: var(--danger-bg); color: var(--danger-text); border-color: #fecaca; }
+
+    .chart-wrap {
+      position: relative;
+      height: 380px;
+      width: 100%;
+    }
+
+    .mode-note {
+      margin-top: 12px;
+      font-size: 0.84rem;
+      color: var(--muted);
+    }
+
+    footer {
+      text-align: center;
+      margin-top: 28px;
+      font-size: 0.82rem;
+      color: var(--muted);
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>🔥 FIRE 財務自由與退休金動態試算系統</h1>
+      <p>運用貨幣時間價值 (TVM) 與通膨調整模型，即時精算退休目標資產、資金缺口與每月儲蓄計畫</p>
+    </header>
+
+    <div class="presets">
+      <button class="preset-btn" onclick="applyPreset('fresh')">🌱 情境一：25歲職場新鮮人</button>
+      <button class="preset-btn" onclick="applyPreset('mid')">💼 情境二：35歲中階主管</button>
+      <button class="preset-btn" onclick="applyPreset('pre')">🏡 情境三：50歲退休衝刺族</button>
+    </div>
+
+    <div class="grid">
+      <!-- 左側：輸入面板 -->
+      <div class="card">
+        <h2>1. 個人基本參數</h2>
+        <div class="form-group">
+          <label for="currentAge">目前年齡（歲）</label>
+          <input type="number" id="currentAge" value="25" min="15" max="90" />
+        </div>
+        <div class="form-group">
+          <label for="retireAge">預計退休年齡（歲）</label>
+          <input type="number" id="retireAge" value="55" min="20" max="100" />
+        </div>
+        <div class="form-group">
+          <label for="monthlySalary">目前月薪（新台幣）</label>
+          <input type="number" id="monthlySalary" value="50000" step="1000" min="1" />
+        </div>
+        <div class="form-group">
+          <label for="currentAssets">目前累積資產（新台幣）</label>
+          <input type="number" id="currentAssets" value="300000" step="10000" min="0" />
+        </div>
+        <div class="form-group">
+          <label for="retireExpense">預估退休後每月花費（今日幣值）</label>
+          <input type="number" id="retireExpense" value="45000" step="1000" min="1" />
+        </div>
+
+        <h2 style="margin-top: 20px;">2. 財務假設與模型設定</h2>
+        <div class="form-group">
+          <label for="inflationRate">
+            預估年通貨膨脹率
+            <span class="val" id="inflationVal">2.0%</span>
+          </label>
+          <input type="range" id="inflationRate" min="0" max="6" step="0.1" value="2.0" />
+        </div>
+        <div class="form-group">
+          <label for="returnRate">
+            預估投資年化報酬率
+            <span class="val" id="returnVal">6.0%</span>
+          </label>
+          <input type="range" id="returnRate" min="0" max="12" step="0.5" value="6.0" />
+        </div>
+        <div class="form-group">
+          <label>退休目標資產演算法</label>
+          <div class="radio-group">
+            <label class="radio-option">
+              <input type="radio" name="calcMode" value="4percent" checked />
+              4% 法則（永續提領，年花費 × 25）
+            </label>
+            <label class="radio-option">
+              <input type="radio" name="calcMode" value="pv" />
+              固定餘命精算法（年金現值 PV）
+            </label>
+          </div>
+        </div>
+        <div class="form-group" id="lifespanGroup">
+          <label for="lifespan">
+            預期壽命（僅固定餘命精算法使用）
+            <span class="val" id="lifespanVal">90 歲</span>
+          </label>
+          <input type="range" id="lifespan" min="70" max="105" step="1" value="90" />
+        </div>
+
+        <button class="primary-btn" onclick="calculate()">🚀 重新試算</button>
+      </div>
+
+      <!-- 右側：結果與圖表 -->
+      <div class="card">
+        <h2 id="resultTitle">📊 試算結果總覽</h2>
+        <div id="errorBox" class="error-box"></div>
+
+        <div id="resultContent">
+          <div class="kpi-grid">
+            <div class="kpi-card highlight">
+              <div class="kpi-label">退休目標總資產</div>
+              <div class="kpi-value" id="kpiTarget">-</div>
+              <div class="kpi-sub" id="kpiTargetSub">-</div>
+            </div>
+            <div class="kpi-card highlight">
+              <div class="kpi-label">每月尚需投入金額 (PMT)</div>
+              <div class="kpi-value" id="kpiPmt">-</div>
+              <div class="kpi-sub" id="kpiPmtSub">-</div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-label">退休資金缺口</div>
+              <div class="kpi-value" id="kpiGap">-</div>
+              <div class="kpi-sub" id="kpiFvSub">-</div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-label">退休當年每月實際花費（含通膨）</div>
+              <div class="kpi-value" id="kpiFutureExp">-</div>
+              <div class="kpi-sub" id="kpiTodayExpSub">-</div>
+            </div>
+          </div>
+
+          <div id="statusBanner" class="status-banner status-green"></div>
+
+          <div class="chart-wrap">
+            <canvas id="fireChart"></canvas>
+          </div>
+          <div class="mode-note" id="modeNote"></div>
+        </div>
+      </div>
+    </div>
+
+    <footer>
+      本試算系統僅供財務規劃教學與模擬參考，實際投資報酬率具市場波動風險。
+    </footer>
+  </div>
+
+  <script>
+    let fireChart = null;
+
+    const fmtTWD = (n) => "NT$ " + Math.round(n).toLocaleString("zh-TW");
+    const fmtWan = (n) => (n / 10000).toLocaleString("zh-TW", { maximumFractionDigits: 1 }) + " 萬元";
+
+    function applyPreset(type) {
+      if (type === "fresh") {
+        setInputs(25, 55, 90, 45000, 200000, 40000, 2.0, 7.0, "4percent");
+      } else if (type === "mid") {
+        setInputs(35, 60, 90, 85000, 2000000, 55000, 2.0, 6.0, "4percent");
+      } else if (type === "pre") {
+        setInputs(50, 65, 90, 110000, 8000000, 60000, 2.0, 5.0, "pv");
+      }
+      calculate();
+    }
+
+    function setInputs(age, retire, life, salary, assets, exp, inf, ret, mode) {
+      document.getElementById("currentAge").value = age;
+      document.getElementById("retireAge").value = retire;
+      document.getElementById("lifespan").value = life;
+      document.getElementById("monthlySalary").value = salary;
+      document.getElementById("currentAssets").value = assets;
+      document.getElementById("retireExpense").value = exp;
+      document.getElementById("inflationRate").value = inf;
+      document.getElementById("returnRate").value = ret;
+      document.querySelector(`input[name="calcMode"][value="${mode}"]`).checked = true;
+      updateSliderLabels();
+    }
+
+    function updateSliderLabels() {
+      document.getElementById("inflationVal").textContent =
+        parseFloat(document.getElementById("inflationRate").value).toFixed(1) + "%";
+      document.getElementById("returnVal").textContent =
+        parseFloat(document.getElementById("returnRate").value).toFixed(1) + "%";
+      document.getElementById("lifespanVal").textContent =
+        document.getElementById("lifespan").value + " 歲";
+    }
+
+    function showError(msg) {
+      const errBox = document.getElementById("errorBox");
+      errBox.textContent = "⚠️ " + msg;
+      errBox.style.display = "block";
+      document.getElementById("resultContent").style.display = "none";
+    }
+
+    function calculate() {
+      updateSliderLabels();
+
+      const currentAge = parseInt(document.getElementById("currentAge").value, 10);
+      const retireAge = parseInt(document.getElementById("retireAge").value, 10);
+      const lifespan = parseInt(document.getElementById("lifespan").value, 10);
+      const monthlySalary = parseFloat(document.getElementById("monthlySalary").value);
+      const currentAssets = parseFloat(document.getElementById("currentAssets").value) || 0;
+      const retireExpense = parseFloat(document.getElementById("retireExpense").value);
+      const inflationRate = parseFloat(document.getElementById("inflationRate").value);
+      const returnRate = parseFloat(document.getElementById("returnRate").value);
+      const calcMode = document.querySelector('input[name="calcMode"]:checked').value;
+
+      // 防呆檢查
+      if (isNaN(currentAge) || isNaN(retireAge) || retireAge <= currentAge) {
+        return showError("預計退休年齡必須大於目前年齡，請重新調整參數。");
+      }
+      if (calcMode === "pv" && lifespan <= retireAge) {
+        return showError("預期壽命必須大於預計退休年齡，請重新調整參數。");
+      }
+      if (isNaN(monthlySalary) || monthlySalary <= 0 || isNaN(retireExpense) || retireExpense <= 0) {
+        return showError("目前月薪與退休後每月花費必須大於 0。");
+      }
+
+      document.getElementById("errorBox").style.display = "none";
+      document.getElementById("resultContent").style.display = "block";
+
+      const yearsToRetire = retireAge - currentAge;
+      const monthsToRetire = yearsToRetire * 12;
+
+      const rAnnual = returnRate / 100;
+      const infAnnual = inflationRate / 100;
+      const rMonthly = Math.pow(1 + rAnnual, 1 / 12) - 1;
+      const infMonthly = Math.pow(1 + infAnnual, 1 / 12) - 1;
+
+      const futureMonthlyExp = retireExpense * Math.pow(1 + infAnnual, yearsToRetire);
+      const futureAnnualExp = futureMonthlyExp * 12;
+
+      let targetCorpus = 0;
+      let modeDesc = "";
+
+      if (calcMode === "4percent") {
+        targetCorpus = futureAnnualExp / 0.04;
+        modeDesc = "演算法說明：以 4% 法則（退休當年年花費 × 25）計算，假設退休後每年提領 4% 維持資產永續。";
+      } else {
+        const retireMonths = (lifespan - retireAge) * 12;
+        const realMonthlyRate = (1 + rMonthly) / (1 + infMonthly) - 1;
+        if (Math.abs(realMonthlyRate) < 1e-9) {
+          targetCorpus = futureMonthlyExp * retireMonths;
+        } else {
+          targetCorpus =
+            futureMonthlyExp *
+            (1 - Math.pow(1 + realMonthlyRate, -retireMonths)) /
+            realMonthlyRate;
+        }
+        modeDesc = `演算法說明：以實質月報酬率折現，精算從 ${retireAge} 歲支撐至 ${lifespan} 歲所需的年金現值 (PV)。`;
+      }
+
+      const fvCurrentAssets = currentAssets * Math.pow(1 + rMonthly, monthsToRetire);
+      const fundingGap = Math.max(0, targetCorpus - fvCurrentAssets);
+
+      let monthlyPmt = 0;
+      if (fundingGap > 0) {
+        if (Math.abs(rMonthly) < 1e-9) {
+          monthlyPmt = fundingGap / monthsToRetire;
+        } else {
+          monthlyPmt =
+            (fundingGap * rMonthly) / (Math.pow(1 + rMonthly, monthsToRetire) - 1);
+        }
+      }
+
+      const savingsRate = (monthlyPmt / monthlySalary) * 100;
+
+      // 更新 KPI 文字
+      document.getElementById("resultTitle").textContent = `📊 試算結果總覽（距離退休還有 ${yearsToRetire} 年）`;
+      document.getElementById("kpiTarget").textContent = fmtTWD(targetCorpus);
+      document.getElementById("kpiTargetSub").textContent = `約 ${fmtWan(targetCorpus)}`;
+      document.getElementById("kpiPmt").textContent = fmtTWD(monthlyPmt) + " / 月";
+      document.getElementById("kpiPmtSub").textContent = `佔目前月薪 ${savingsRate.toFixed(1)}%`;
+      document.getElementById("kpiGap").textContent = fmtTWD(fundingGap);
+      document.getElementById("kpiFvSub").textContent = `現有資產複利終值：${fmtTWD(fvCurrentAssets)}`;
+      document.getElementById("kpiFutureExp").textContent = fmtTWD(futureMonthlyExp);
+      document.getElementById("kpiTodayExpSub").textContent = `相當於今日的 ${fmtTWD(retireExpense)}`;
+      document.getElementById("modeNote").textContent = modeDesc;
+
+      // 更新可行性燈號
+      const banner = document.getElementById("statusBanner");
+      banner.className = "status-banner";
+      if (fundingGap <= 0) {
+        banner.classList.add("status-green");
+        banner.innerHTML = "🟢 <strong>已達標！</strong> 現有資產透過複利成長即足以支撐退休目標，無須額外強制儲蓄。";
+      } else if (savingsRate <= 30) {
+        banner.classList.add("status-green");
+        banner.innerHTML = `🟢 <strong>高度可行（所需儲蓄率 ${savingsRate.toFixed(1)}%）</strong>：規劃相當穩健，按部就班投入即可達標。`;
+      } else if (savingsRate <= 50) {
+        banner.classList.add("status-yellow");
+        banner.innerHTML = `🟡 <strong>具挑戰性（所需儲蓄率 ${savingsRate.toFixed(1)}%）</strong>：需維持較高紀律的儲蓄習慣，並控制非必要開銷。`;
+      } else if (savingsRate <= 80) {
+        banner.classList.add("status-orange");
+        banner.innerHTML = `🟠 <strong>壓力較大（所需儲蓄率 ${savingsRate.toFixed(1)}%）</strong>：建議考慮延後退休 2–5 年、適度提高投資報酬或調降退休花費。`;
+      } else {
+        banner.classList.add("status-red");
+        banner.innerHTML = `🔴 <strong>難以達成（所需儲蓄率 ${savingsRate.toFixed(1)}%）</strong>：每月應存金額已逼近或超過目前月薪，建議重新調整退休年齡或花費目標。`;
+      }
+
+      // 產生圖表序列
+      const labels = [];
+      for (let a = currentAge; a <= retireAge; a++) labels.push(`${a} 歲`);
+
+      const simulatePath = (annualR) => {
+        const rm = Math.pow(1 + annualR, 1 / 12) - 1;
+        const arr = [currentAssets / 10000];
+        let bal = currentAssets;
+        for (let y = 0; y < yearsToRetire; y++) {
+          for (let m = 0; m < 12; m++) {
+            bal = bal * (1 + rm) + monthlyPmt;
+          }
+          arr.push(bal / 10000);
+        }
+        return arr;
+      };
+
+      const basePath = simulatePath(rAnnual);
+      const consPath = simulatePath(Math.max(0, rAnnual - 0.02));
+      const aggPath = simulatePath(rAnnual + 0.02);
+      const principalPath = labels.map((_, i) => (currentAssets + monthlyPmt * 12 * i) / 10000);
+      const targetLine = labels.map(() => targetCorpus / 10000);
+
+      renderChart(labels, aggPath, basePath, consPath, principalPath, targetLine, returnRate);
+    }
+
+    function renderChart(labels, aggPath, basePath, consPath, principalPath, targetLine, returnRate) {
+      const ctx = document.getElementById("fireChart").getContext("2d");
+      if (fireChart) fireChart.destroy();
+
+      fireChart = new Chart(ctx, {
+        type: "line",
+        data: {
+          labels,
+          datasets: [
+            {
+              label: `積極情境 (${(returnRate + 2).toFixed(1)}%)`,
+              data: aggPath,
+              borderColor: "#10b981",
+              borderDash: [4, 4],
+              borderWidth: 2,
+              pointRadius: 0,
+              tension: 0.25
+            },
+            {
+              label: `基準情境 (${returnRate.toFixed(1)}%)`,
+              data: basePath,
+              borderColor: "#2563eb",
+              backgroundColor: "rgba(37, 99, 235, 0.08)",
+              fill: true,
+              borderWidth: 3,
+              pointRadius: 2,
+              tension: 0.25
+            },
+            {
+              label: `保守情境 (${Math.max(0, returnRate - 2).toFixed(1)}%)`,
+              data: consPath,
+              borderColor: "#f59e0b",
+              borderDash: [4, 4],
+              borderWidth: 2,
+              pointRadius: 0,
+              tension: 0.25
+            },
+            {
+              label: "累積投入本金",
+              data: principalPath,
+              borderColor: "#94a3b8",
+              borderDash: [6, 4],
+              borderWidth: 2,
+              pointRadius: 0,
+              tension: 0
+            },
+            {
+              label: "退休目標資產線",
+              data: targetLine,
+              borderColor: "#ef4444",
+              borderDash: [8, 4],
+              borderWidth: 2,
+              pointRadius: 0
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          interaction: { mode: "index", intersect: false },
+          plugins: {
+            title: {
+              display: true,
+              text: "資產累積軌跡與報酬率敏感度分析（單位：新台幣萬元）",
+              font: { size: 14 }
+            },
+            tooltip: {
+              callbacks: {
+                label: (ctx) => `${ctx.dataset.label}: ${ctx.parsed.y.toLocaleString("zh-TW", { maximumFractionDigits: 1 })} 萬元`
+              }
+            }
+          },
+          scales: {
+            y: {
+              title: { display: true, text: "累積資產（萬元）" },
+              ticks: {
+                callback: (val) => val.toLocaleString("zh-TW")
+              }
+            }
+          }
+        }
+      });
+    }
+
+    // 綁定即時監聽（輸入或滑動立即更新）
+    document.querySelectorAll("input").forEach((el) => {
+      el.addEventListener("input", calculate);
+      el.addEventListener("change", calculate);
+    });
+
+    // 初始載入自動試算
+    calculate();
+  </script>
+</body>
+</html>
